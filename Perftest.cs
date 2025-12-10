@@ -9,13 +9,9 @@
 //    MacOS:
 //       - under 0.3 milliseconds
 //
-// If it takes over 100ms, consider adding antivirus exclusions for these process names:
-//  - LINQPad8.exe (LINQPad8 on MacOS)
-//  - LINQPad8-x64.exe
-//  - devenv.exe (if you use Visual Studio)
+// If it takes over 100ms, consider adding antivirus exclusions
 //
 // Alternatively, on Windows 11, enable Dev Drive: https://learn.microsoft.com/en-us/windows/dev-drive/
-// LINQPad automatically detects Windows Dev Drive and uses it as a compilation target if available.
 //
 // If you still get figures above 100ms on Windows, it may be due to an OS bug whereby the filter
 // for synchronous online scanning fails open. When this occurs, you will experience a dramatic
@@ -23,6 +19,7 @@
 
 #:package Microsoft.CodeAnalysis.CSharp@5.0.0
 #:package Microsoft.CodeAnalysis.Common@5.0.0
+
 using System;
 using System.Diagnostics;
 using System.IO;
@@ -31,41 +28,39 @@ using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using static System.Console;
 
- Random _random = new();
-	WriteLine(Path.GetFileName (Environment.ProcessPath));
-	//Console.WriteLine(Util.DevDriveRoot ?? "(not set up)");
-	WriteLine(Environment.CurrentDirectory);
-	
-	for (int i = 1; i < 11; i++)
-	{
-		string path = $"test{i}.dll";
-		CreateTinyAssembly (path);
+Random _random = new();
+WriteLine(Path.GetFileName(Environment.ProcessPath));
+WriteLine(Environment.CurrentDirectory);
 
-		var sw = Stopwatch.StartNew();
-		Assembly.LoadFile (Path.GetFullPath (path));    // This should not take long!
-		sw.Stop();
-
-		Console.WriteLine($"Test {i} - {Math.Round (sw.Elapsed.TotalMilliseconds, 3)} milliseconds");
-	}
-	Environment.Exit (0);   // End the process right away to release locks on the assemblies.
-
-void CreateTinyAssembly (string path)
+for (int i = 1; i < 11; i++)
 {
-	// Use the Microsoft Roslyn API to compile a DLL from a really simple class.
-	// Start with a SyntaxTree containing the source code:
-	var tree = CSharpSyntaxTree.ParseText ($"class Test{_random.Next()} {{}}");
-	
-	var compilation = CSharpCompilation    // Create a compilation
-		.Create ("test")
-		.WithOptions (new CSharpCompilationOptions (OutputKind.DynamicallyLinkedLibrary))
-		.AddSyntaxTrees (tree)
-		.AddReferences (MetadataReference.CreateFromFile (typeof (int).Assembly.Location));
-	
-	var result = compilation.Emit (path);   // Compile to disk
-	if (!result.Success)
-	{
-		//result.Diagnostics);
-		throw new Exception ("Could not compile code");
-	}
+    string path = $"test{i}.dll";
+    CreateTinyAssembly(path);
+
+    var sw = Stopwatch.StartNew();
+    Assembly.LoadFile(Path.GetFullPath(path));    // This should not take long!
+    sw.Stop();
+
+    Console.WriteLine($"Test {i} - {Math.Round(sw.Elapsed.TotalMilliseconds, 3)} milliseconds");
+}
+Environment.Exit(0);   // End the process right away to release locks on the assemblies.
+
+void CreateTinyAssembly(string path)
+{
+    // Use the Microsoft Roslyn API to compile a DLL from a really simple class.
+    // Start with a SyntaxTree containing the source code:
+    var tree = CSharpSyntaxTree.ParseText($"class Test{_random.Next()} {{}}");
+
+    var compilation = CSharpCompilation    // Create a compilation
+        .Create("test")
+        .WithOptions(new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary))
+        .AddSyntaxTrees(tree)
+        .AddReferences(MetadataReference.CreateFromFile(typeof(int).Assembly.Location));
+
+    var result = compilation.Emit(path);   // Compile to disk
+    if (!result.Success)
+    {
+        throw new Exception("Could not compile code");
+    }
 }
 
